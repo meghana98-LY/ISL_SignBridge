@@ -1,0 +1,115 @@
+{% extends "base.html" %}
+{% block title %}SAMVAAD · Provider Mode{% endblock %}
+{% block content %}
+<div class="py-5">
+<div class="mb-4"><span class="badge badge-soft rounded-pill">PROVIDER MODE</span>
+<h1 class="mt-3">Speech / Text → ISL</h1>
+<p class="muted">Speak or type a provider message. SAMVAAD converts it into an ISL gloss sequence and displays a sign representation for each token.</p></div>
+
+<div class="row g-4">
+<div class="col-lg-7">
+<div class="cardx p-4">
+<h4>Type a message</h4>
+<textarea id="providerText" class="form-control" rows="5" placeholder="Example: Please wait for the doctor">hello</textarea>
+<div class="d-flex flex-wrap gap-2 mt-3">
+<button id="convertBtn" class="btn btn-main"><i class="fa-solid fa-hands me-2"></i>Convert to ISL</button>
+<button id="clearBtn" class="btn btn-outline-light">Clear</button>
+</div>
+</div>
+</div>
+
+<div class="col-lg-5">
+<div class="cardx p-4">
+<h4>Speak to SAMVAAD</h4>
+<p class="muted">Uses the browser's speech recognition in Edge/Chrome, then sends the recognized text to the SAMVAAD backend.</p>
+<button id="recordBtn" class="btn btn-main w-100"><i class="fa-solid fa-microphone me-2"></i>Start Speaking</button>
+<div id="recordStatus" class="status mt-3 muted">Ready</div>
+</div>
+</div>
+</div>
+
+<div id="resultPanel" class="cardx p-4 mt-4 d-none">
+<div class="row">
+<div class="col-md-5">
+<div class="muted">Recognized / typed text</div>
+<h3 id="recognizedText" class="mt-2"></h3>
+<div class="muted mt-4">ISL Gloss</div>
+<h4 id="gloss" class="mt-2"></h4>
+<button id="speakText" class="btn btn-outline-light mt-3"><i class="fa-solid fa-volume-high me-2"></i>Speak Text</button>
+</div>
+<div class="col-md-7">
+<div class="muted mb-2">Sign representation</div>
+<div id="signCards" class="row g-2"></div>
+</div>
+</div>
+</div>
+
+<div class="cardx p-4 mt-4">
+<h5>Demo vocabulary</h5>
+<p class="muted mb-0">hello · yes · no · thank you · help · water · doctor · wait · please wait · I need help · where is the doctor</p>
+</div>
+</div>
+{% endblock %}
+{% block extra_js %}
+<script>
+const csrftoken="{{ csrf_token }}";
+const textBox=document.getElementById("providerText");
+const resultPanel=document.getElementById("resultPanel");
+const recognized=document.getElementById("recognizedText");
+const gloss=document.getElementById("gloss");
+const cards=document.getElementById("signCards");
+const status=document.getElementById("recordStatus");
+
+const signIcons={"HELLO":"👋","YES":"👍","NO":"👎","THANK_YOU":"🙏","HELP":"🆘","WATER":"💧","DOCTOR":"🩺","WAIT":"✋","PLEASE":"🤲","I":"🧑","NEED":"☝️","WHERE":"📍"};
+
+function renderResult(data){
+ recognized.textContent=data.text;
+ gloss.textContent=data.gloss || "—";
+ cards.innerHTML="";
+ (data.signs||[]).forEach((sign,i)=>{
+   const col=document.createElement("div"); col.className="col-sm-6";
+   col.innerHTML=`<div class="sign-card"><div class="sign-icon">${signIcons[sign]||"🤟"}</div><div class="sign-label">${sign.replaceAll("_"," ")}</div><div class="small muted">ISL gloss ${i+1}</div></div>`;
+   cards.appendChild(col);
+ });
+ resultPanel.classList.remove("d-none");
+}
+
+async function convertText(){
+ const text=textBox.value.trim();
+ if(!text){status.textContent="Enter or speak a message first.";return}
+ status.textContent="Converting...";
+ const r=await fetch("{% url 'samvaad:text_to_isl_api' %}",{
+   method:"POST",headers:{"Content-Type":"application/json","X-CSRFToken":csrftoken},
+   body:JSON.stringify({text})
+ });
+ const d=await r.json();
+ if(d.ok){renderResult(d);status.textContent="Conversion complete."}
+ else status.textContent=d.error||"Conversion failed.";
+}
+document.getElementById("convertBtn").onclick=convertText;
+document.getElementById("clearBtn").onclick=()=>{textBox.value="";resultPanel.classList.add("d-none");status.textContent="Ready"};
+
+document.getElementById("speakText").onclick=()=>{
+ const u=new SpeechSynthesisUtterance(recognized.textContent);
+ u.lang="en-IN"; speechSynthesis.cancel(); speechSynthesis.speak(u);
+};
+
+let recognition=null, listening=false;
+const SpeechRecognition=window.SpeechRecognition||window.webkitSpeechRecognition;
+if(SpeechRecognition){
+ recognition=new SpeechRecognition();
+ recognition.lang="en-IN"; recognition.interimResults=true; recognition.continuous=false;
+ recognition.onstart=()=>{listening=true;document.getElementById("recordBtn").innerHTML='<i class="fa-solid fa-stop me-2"></i>Stop Speaking';status.textContent="Listening..."};
+ recognition.onresult=e=>{
+   let finalText="";
+   for(let i=e.resultIndex;i<e.results.length;i++) finalText+=e.results[i][0].transcript;
+   textBox.value=finalText;
+ };
+ recognition.onerror=e=>{status.textContent="Speech recognition: "+e.error; listening=false; document.getElementById("recordBtn").innerHTML='<i class="fa-solid fa-microphone me-2"></i>Start Speaking'};
+ recognition.onend=()=>{listening=false;document.getElementById("recordBtn").innerHTML='<i class="fa-solid fa-microphone me-2"></i>Start Speaking'; if(textBox.value.trim()) convertText()};
+ document.getElementById("recordBtn").onclick=()=>listening?recognition.stop():recognition.start();
+}else{
+ document.getElementById("recordBtn").onclick=()=>status.textContent="Speech recognition is unavailable in this browser. Please use Microsoft Edge or Google Chrome.";
+}
+</script>
+{% endblock %}

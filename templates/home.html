@@ -1,0 +1,27 @@
+{% extends "base.html" %}
+{% block title %}SAMVAAD · Home{% endblock %}
+{% block content %}
+<section class="hero">
+<span class="badge badge-soft rounded-pill px-3 py-2">Digital Public Infrastructure · Accessibility</span>
+<h1>SAMVAAD</h1>
+<p class="lead muted mx-auto" style="max-width:760px">A working bidirectional communication MVP connecting Indian Sign Language, text and speech for routine public-service interactions.</p>
+<div class="mt-4">
+<a class="btn btn-main me-2" href="{% url 'samvaad:citizen' %}"><i class="fa-solid fa-camera me-2"></i>Citizen Mode</a>
+<a class="btn btn-outline-light" href="{% url 'samvaad:provider' %}"><i class="fa-solid fa-microphone me-2"></i>Provider Mode</a>
+</div>
+</section>
+<div class="row g-4 pb-5">
+<div class="col-md-6"><div class="cardx mode-card p-4 p-lg-5">
+<div class="display-5 mb-3">🧏</div><h2>Citizen Mode</h2>
+<p class="muted">Camera → hand landmarks → prototype sign recognition → text. The recognized text can then be spoken to the provider.</p>
+<ul class="muted"><li>Browser camera</li><li>MediaPipe hand landmarks</li><li>Template-based edge recognition</li><li>Small demo vocabulary</li></ul>
+<a class="btn btn-main" href="{% url 'samvaad:citizen' %}">Open Citizen Mode</a>
+</div></div>
+<div class="col-md-6"><div class="cardx mode-card p-4 p-lg-5">
+<div class="display-5 mb-3">🧑‍💼</div><h2>Provider Mode</h2>
+<p class="muted">Speech/text → text → ISL gloss → sign representation. The existing STT/TTS work is reused as the communication layer.</p>
+<ul class="muted"><li>Speech-to-text</li><li>Text input</li><li>ISL gloss mapping</li><li>Sign repository-ready UI</li></ul>
+<a class="btn btn-main" href="{% url 'samvaad:provider' %}">Open Provider Mode</a>
+</div></div>
+</div>
+{% endblock %}

@@ -1,0 +1,165 @@
+{% extends "base.html" %}
+{% block title %}SAMVAAD · Citizen Mode{% endblock %}
+{% block extra_css %}
+<style>
+#video{background:#000;min-height:420px;object-fit:cover}
+#landmarkCanvas{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+.camera-wrap{position:relative;background:#000;border-radius:18px;overflow:hidden}
+.sign-card{background:linear-gradient(145deg,#122744,#0b192c);border:1px solid #2a4568;border-radius:16px;padding:16px;height:100%}
+.gesture-pill{display:inline-block;padding:8px 12px;border-radius:12px;background:#142a48;border:1px solid #31537e;margin:4px;font-weight:700}
+</style>
+{% endblock %}
+{% block content %}
+<div class="py-5">
+<span class="badge badge-soft rounded-pill">CITIZEN MODE</span>
+<h1 class="mt-3">ISL → Text → Speech</h1>
+<p class="muted">Camera → MediaPipe hand landmarks → live gesture recognition → text → speech. This demo uses a small prototype vocabulary; a trained ISL model can replace the recognizer later.</p>
+
+<div class="row g-4">
+<div class="col-lg-8">
+<div class="cardx p-3">
+<div class="camera-wrap">
+<video id="video" autoplay playsinline muted></video>
+<canvas id="landmarkCanvas"></canvas>
+</div>
+<div class="d-flex flex-wrap gap-2 mt-3">
+<button id="start" class="btn btn-main flex-grow-1"><i class="fa-solid fa-camera me-2"></i>Start Camera</button>
+<button id="recognize" class="btn btn-outline-light flex-grow-1"><i class="fa-solid fa-wand-magic-sparkles me-2"></i>Recognize Gesture</button>
+<button id="auto" class="btn btn-outline-light flex-grow-1"><i class="fa-solid fa-bolt me-2"></i>Auto Recognize: OFF</button>
+<button id="stop" class="btn btn-outline-light">Stop</button>
+</div>
+<div id="status" class="status mt-3 muted">Camera is off.</div>
+</div>
+</div>
+
+<div class="col-lg-4">
+<div class="cardx p-4">
+<h4>Recognition</h4>
+<div class="display-6 fw-bold" id="label">—</div>
+<div class="muted mt-2" id="confidence">Show one hand clearly.</div>
+<button id="speak" class="btn btn-main w-100 mt-4"><i class="fa-solid fa-volume-high me-2"></i>Speak Result</button>
+<hr>
+<h5>Quick Demo</h5>
+<p class="muted small">For a reliable presentation demo, you can also select a supported gesture directly.</p>
+<div id="quickButtons"></div>
+<hr>
+<h5>Recognition mapping</h5>
+<p class="muted small mb-2">Prototype mappings:</p>
+<div class="small">
+<span class="gesture-pill">Open Palm → HELLO</span>
+<span class="gesture-pill">Thumbs Up → YES</span>
+<span class="gesture-pill">Thumbs Down → NO</span>
+<span class="gesture-pill">Victory → HELP</span>
+<span class="gesture-pill">Pointing Up → DOCTOR</span>
+<span class="gesture-pill">Fist → WAIT</span>
+</div>
+</div>
+</div>
+</div>
+
+
+</div>
+{% endblock %}
+{% block extra_js %}
+<script src="https://cdn.jsdelivr.net/npm/@mediapipe/hands/hands.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@mediapipe/drawing_utils/drawing_utils.js"></script>
+<script>
+const csrftoken="{{ csrf_token }}";
+const video=document.getElementById("video");
+const canvas=document.getElementById("landmarkCanvas");
+const ctx=canvas.getContext("2d");
+const statusEl=document.getElementById("status");
+const labelEl=document.getElementById("label");
+const confEl=document.getElementById("confidence");
+let stream=null,lastResults=null,autoMode=false,lastAuto=0,stableLabel="",stableCount=0;
+const mapping={"Open_Palm":"HELLO","Thumb_Up":"YES","Thumb_Down":"NO","Victory":"HELP","Pointing_Up":"DOCTOR","Closed_Fist":"WAIT"};
+const quick=document.getElementById("quickButtons");
+["HELLO","YES","NO","HELP","DOCTOR","WAIT"].forEach(x=>{
+ const b=document.createElement("button");b.className="btn btn-sm btn-outline-light me-1 mb-1";b.textContent=x;
+ b.onclick=()=>setResult(x,"Quick demo selection");quick.appendChild(b);
+});
+function setResult(label,info){
+ labelEl.textContent=label; confEl.textContent=info;
+ fetch("{% url 'samvaad:log_citizen_conversion' %}",{method:"POST",headers:{"Content-Type":"application/json","X-CSRFToken":csrftoken},body:JSON.stringify({label})}).catch(()=>{});
+}
+function distance(a,b){return Math.hypot(a.x-b.x,a.y-b.y);}
+function fingerStates(lm){
+ // Orientation-tolerant extension test: compare fingertip-to-wrist distance
+ // with PIP-to-wrist distance rather than relying only on Y coordinates.
+ const wrist=lm[0];
+ const extended=(tip,pip)=>distance(lm[tip],wrist) > distance(lm[pip],wrist)*1.10;
+ return {
+   index: extended(8,6),
+   middle: extended(12,10),
+   ring: extended(16,14),
+   pinky: extended(20,18)
+ };
+}
+function thumbState(lm){
+ // Thumb is extended when its tip is clearly farther from the wrist than IP.
+ return distance(lm[4],lm[0]) > distance(lm[3],lm[0])*1.10;
+}
+function heuristic(lm){
+ const f=fingerStates(lm);
+ const thumb=thumbState(lm);
+ const extended=[f.index,f.middle,f.ring,f.pinky].filter(Boolean).length;
+ const curled4=!f.index&&!f.middle&&!f.ring&&!f.pinky;
+
+ // IMPORTANT: decide fist/thumb gestures before pointing gestures.
+ // This prevents a closed hand with a raised thumb from being mistaken for
+ // Pointing Up because one landmark happens to be vertically high.
+ if(curled4 && thumb){
+   const tip=lm[4], base=lm[2], wrist=lm[0];
+   const dyTip=tip.y-wrist.y;
+   const dyBase=base.y-wrist.y;
+   if(dyTip < dyBase-0.025) return "Thumb_Up";
+   if(dyTip > dyBase+0.025) return "Thumb_Down";
+   // Thumb extended sideways: use hand orientation to choose a stable demo label.
+   return null;
+ }
+ if(curled4 && !thumb) return "Closed_Fist";
+ if(extended>=4) return "Open_Palm";
+ if(f.index && f.middle && !f.ring && !f.pinky) return "Victory";
+ if(f.index && !f.middle && !f.ring && !f.pinky) return "Pointing_Up";
+ return null;
+}
+function handleResult(results){
+ lastResults=results;
+ canvas.width=video.videoWidth||960;canvas.height=video.videoHeight||540;
+ ctx.clearRect(0,0,canvas.width,canvas.height);
+ if(!results.multiHandLandmarks||!results.multiHandLandmarks.length){statusEl.textContent=stream?"Camera ready. Show one hand clearly.":"Camera is off.";stableLabel="";stableCount=0;return;}
+ const lm=results.multiHandLandmarks[0];
+ if(window.drawConnectors) drawConnectors(ctx,lm,HAND_CONNECTIONS,{color:"#62a0ff",lineWidth:3});
+ if(window.drawLandmarks) drawLandmarks(ctx,lm,{color:"#ffffff",lineWidth:1,radius:3});
+ const gesture=heuristic(lm);
+ if(!gesture){statusEl.textContent="Hand detected. Try an open palm, thumbs up/down, victory, pointing up, or fist.";return;}
+ const label=mapping[gesture];
+ statusEl.textContent=`Detected gesture: ${gesture.replace("_"," ")} → ${label}`;
+ if(autoMode){
+   if(label===stableLabel)stableCount++;else{stableLabel=label;stableCount=1}
+   if(stableCount>=8 && Date.now()-lastAuto>1600){setResult(label,"Live recognition");lastAuto=Date.now();stableCount=0;}
+ }
+}
+const hands=new Hands({locateFile:file=>`https://cdn.jsdelivr.net/npm/@mediapipe/hands/${file}`});
+hands.setOptions({maxNumHands:1,modelComplexity:1,minDetectionConfidence:.6,minTrackingConfidence:.6});
+hands.onResults(handleResult);
+async function loop(){if(!stream)return;try{await hands.send({image:video});}catch(e){statusEl.textContent="Hand tracking error: "+e.message}requestAnimationFrame(loop)}
+async function startCamera(){
+ try{
+  if(stream)return;
+  stream=await navigator.mediaDevices.getUserMedia({video:{width:{ideal:960},height:{ideal:540},facingMode:"user"},audio:false});
+  video.srcObject=stream;await video.play();statusEl.textContent="Loading hand tracking...";loop();
+ }catch(e){statusEl.textContent="Camera error: "+e.message}
+}
+function stopCamera(){if(stream){stream.getTracks().forEach(t=>t.stop());stream=null;video.srcObject=null;ctx.clearRect(0,0,canvas.width,canvas.height);statusEl.textContent="Camera stopped."}}
+document.getElementById("start").onclick=startCamera;
+document.getElementById("stop").onclick=stopCamera;
+document.getElementById("recognize").onclick=()=>{
+ if(!lastResults||!lastResults.multiHandLandmarks||!lastResults.multiHandLandmarks.length){statusEl.textContent="No hand detected. Start the camera and show one hand.";return}
+ const g=heuristic(lastResults.multiHandLandmarks[0]);
+ if(g&&mapping[g])setResult(mapping[g],`Recognized: ${g.replace("_"," ")}`);else{labelEl.textContent="UNKNOWN";confEl.textContent="Gesture not in demo vocabulary."}
+};
+document.getElementById("auto").onclick=()=>{autoMode=!autoMode;document.getElementById("auto").textContent=`Auto Recognize: ${autoMode?"ON":"OFF"}`;document.getElementById("auto").classList.toggle("btn-main",autoMode);document.getElementById("auto").classList.toggle("btn-outline-light",!autoMode)};
+document.getElementById("speak").onclick=()=>{const t=labelEl.textContent;if(t&&t!=="—"&&t!=="UNKNOWN"){const u=new SpeechSynthesisUtterance(t.replaceAll("_"," "));u.lang="en-IN";speechSynthesis.cancel();speechSynthesis.speak(u)}};
+</script>
+{% endblock %}

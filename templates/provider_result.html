@@ -1,0 +1,21 @@
+{% extends "base.html" %}
+{% block title %}SAMVAAD · ISL Result{% endblock %}
+{% block content %}
+<div class="py-5">
+<span class="badge badge-soft rounded-pill">PROVIDER MODE RESULT</span>
+<h1 class="mt-3">Text → ISL</h1>
+<div class="cardx p-4 mt-4">
+<div class="muted">Provider message</div><h3>{{ text }}</h3>
+<hr>
+<div class="muted">ISL gloss sequence</div>
+<div class="my-3"><strong>{{ gloss }}</strong></div>
+<div class="row g-3">
+{% for sign in signs %}
+<div class="col-md-4"><div class="sign-card text-center"><div class="sign-icon">{% if sign == "HELLO" %}👋{% elif sign == "YES" %}👍{% elif sign == "NO" %}👎{% elif sign == "THANK_YOU" %}🙏{% elif sign == "HELP" %}🆘{% elif sign == "WATER" %}💧{% elif sign == "DOCTOR" %}🩺{% elif sign == "WAIT" %}✋{% elif sign == "PLEASE" %}🤲{% else %}🤟{% endif %}</div><div class="sign-label">{{ sign|cut:"_" }}</div><div class="small muted">Demo sign representation</div></div></div>
+{% endfor %}
+</div>
+<button class="btn btn-main mt-3" onclick="speechSynthesis.speak(new SpeechSynthesisUtterance('{{ text|escapejs }}'))"><i class="fa-solid fa-volume-high me-2"></i>Speak Message</button>
+</div>
+<a class="btn btn-outline-light mt-4" href="{% url 'samvaad:provider' %}">Back to Provider Mode</a>
+</div>
+{% endblock %}
