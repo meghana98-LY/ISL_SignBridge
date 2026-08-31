@@ -1,4 +1,3 @@
-<<<<<<< HEAD
 # PROJECT SAMVAAD
 
 ## Digital Public Infrastructure & Edge AI Communication Framework for Indian Sign Language (ISL)
@@ -138,7 +137,6 @@ Speech / Text → ISL
 
 ---
 
-<<<<<<< HEAD
 # 2. Current MVP
 
 The current implementation focuses on demonstrating the complete bidirectional workflow rather than claiming production-level ISL translation.
@@ -166,7 +164,6 @@ Sign Representation
 Citizen Mode allows a Deaf citizen to communicate with a hearing service provider using Indian Sign Language.
 
 ### Complete Workflow
->>>>>>> bdd53f953955263f0fb86d0dedf9b5b6568ee627
 
 ```text
 Camera
@@ -395,7 +392,6 @@ The sequence of movements provides additional information.
 #  Step 7 — Sign Recognition
 
 The recognition model predicts the corresponding sign from the landmark sequence.
->>>>>>> bdd53f953955263f0fb86d0dedf9b5b6568ee627
 
 Example:
 
@@ -626,7 +622,6 @@ HELLO
 
 ---
 
-<<<<<<< HEAD
 ## Citizen Mode
 
 - Browser camera access
@@ -931,7 +926,6 @@ HELLO Sign Representation
 
 ---
 
-<<<<<<< HEAD
 ## Step 2 — Create a virtual environment
 
 ```powershell
@@ -2028,7 +2022,6 @@ python manage.py runserver
 ```
 
 Open the application in your browser:
->>>>>>> bdd53f953955263f0fb86d0dedf9b5b6568ee627
 
 ```text
 http://127.0.0.1:8000/
@@ -2036,7 +2029,6 @@ http://127.0.0.1:8000/
 
 ---
 
-<<<<<<< HEAD
 # 12. Application Routes
 
 | Route | Purpose |
@@ -2130,7 +2122,6 @@ Improve AI Models
 
 ---
 
-<<<<<<< HEAD
 ## Speech workflow
 
 1. Open **Provider Mode**.
@@ -2829,4 +2820,4 @@ The project is intended as a technology framework that can be further developed,
 **ISL ↔ Text ↔ Speech**
 
 SignBridge aims to transform accessibility from an additional feature into an integral part of public-service communication.
->>>>>>> bdd53f953955263f0fb86d0dedf9b5b6568ee627
+
