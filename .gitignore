@@ -7,9 +7,4 @@ media/*
 !media/.gitkeep
 db.sqlite3
 
-# ML Models and Feature Caches
-*.pt
-*.pth
-*.pkl
-*.npz
 
