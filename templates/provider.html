@@ -66,9 +66,14 @@ function renderResult(data){
  recognized.textContent=data.text;
  gloss.textContent=data.gloss || "—";
  cards.innerHTML="";
- (data.signs||[]).forEach((sign,i)=>{
+ const items = data.sign_objects || (data.signs||[]).map(s => ({token: s, label: s.replaceAll("_"," "), emoji: signIcons[s]||"🤟"}));
+ items.forEach((item,i)=>{
    const col=document.createElement("div"); col.className="col-sm-6";
-   col.innerHTML=`<div class="sign-card"><div class="sign-icon">${signIcons[sign]||"🤟"}</div><div class="sign-label">${sign.replaceAll("_"," ")}</div><div class="small muted">ISL gloss ${i+1}</div></div>`;
+   let mediaHtml = `<div class="sign-icon">${item.emoji || signIcons[item.token] || "🤟"}</div>`;
+   if (item.has_video && item.video_url) {
+     mediaHtml = `<video src="${item.video_url}" autoplay muted loop playsinline class="w-100 rounded mb-2" style="max-height: 160px; object-fit: cover;"></video>`;
+   }
+   col.innerHTML=`<div class="sign-card text-center p-3">${mediaHtml}<div class="sign-label font-weight-bold">${item.label || item.token}</div><div class="small muted">ISL sign ${i+1}</div></div>`;
    cards.appendChild(col);
  });
  resultPanel.classList.remove("d-none");

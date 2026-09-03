@@ -18,7 +18,7 @@ import numpy as np
 BASE_DIR = Path(__file__).resolve().parent.parent
 TEMPLATE_FILE = BASE_DIR / "data" / "gesture_templates.json"
 
-mp_hands = mp.solutions.hands
+mp_hands = getattr(getattr(mp, 'solutions', None), 'hands', None)
 
 def _ensure_store():
     TEMPLATE_FILE.parent.mkdir(parents=True, exist_ok=True)
@@ -36,6 +36,8 @@ def normalize_landmarks(landmarks):
     return pts.flatten()
 
 def extract_landmarks_from_bytes(image_bytes):
+    if mp_hands is None:
+        return None
     arr = np.frombuffer(image_bytes, dtype=np.uint8)
     frame = cv2.imdecode(arr, cv2.IMREAD_COLOR)
     if frame is None:

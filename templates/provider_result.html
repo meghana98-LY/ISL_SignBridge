@@ -10,11 +10,37 @@
 <div class="muted">ISL gloss sequence</div>
 <div class="my-3"><strong>{{ gloss }}</strong></div>
 <div class="row g-3">
+{% for item in sign_objects %}
+<div class="col-md-4">
+  <div class="sign-card text-center p-3">
+    {% if item.has_video and item.video_url %}
+    <div class="sign-video-container mb-2">
+      <video src="{{ item.video_url }}" autoplay muted loop playsinline class="w-100 rounded" style="max-height: 200px; object-fit: cover;"></video>
+    </div>
+    {% else %}
+    <!-- Fallback when sign video file is missing from signs/ directory -->
+    <div class="sign-icon mb-2">{{ item.emoji }}</div>
+    <!-- Legacy emoji mapping logic retained as fallback:
+    {% if item.token == "HELLO" %}👋{% elif item.token == "YES" %}👍{% elif item.token == "NO" %}👎{% elif item.token == "THANK_YOU" %}🙏{% elif item.token == "HELP" %}🆘{% elif item.token == "WATER" %}💧{% elif item.token == "DOCTOR" %}🩺{% elif item.token == "WAIT" %}✋{% elif item.token == "PLEASE" %}🤲{% else %}🤟{% endif %}
+    -->
+    {% endif %}
+    <div class="sign-label font-weight-bold">{{ item.label }}</div>
+    <div class="small muted">{% if item.has_video %}ISL Sign Video{% else %}Text / Gloss Label{% endif %}</div>
+  </div>
+</div>
+{% empty %}
 {% for sign in signs %}
-<div class="col-md-4"><div class="sign-card text-center"><div class="sign-icon">{% if sign == "HELLO" %}👋{% elif sign == "YES" %}👍{% elif sign == "NO" %}👎{% elif sign == "THANK_YOU" %}🙏{% elif sign == "HELP" %}🆘{% elif sign == "WATER" %}💧{% elif sign == "DOCTOR" %}🩺{% elif sign == "WAIT" %}✋{% elif sign == "PLEASE" %}🤲{% else %}🤟{% endif %}</div><div class="sign-label">{{ sign|cut:"_" }}</div><div class="small muted">Demo sign representation</div></div></div>
+<div class="col-md-4">
+  <div class="sign-card text-center p-3">
+    <div class="sign-icon mb-2">{% if sign == "HELLO" %}👋{% elif sign == "YES" %}👍{% elif sign == "NO" %}👎{% elif sign == "THANK_YOU" %}🙏{% elif sign == "HELP" %}🆘{% elif sign == "WATER" %}💧{% elif sign == "DOCTOR" %}🩺{% elif sign == "WAIT" %}✋{% elif sign == "PLEASE" %}🤲{% else %}🤟{% endif %}</div>
+    <div class="sign-label">{{ sign|cut:"_" }}</div>
+    <div class="small muted">ISL Sign Label</div>
+  </div>
+</div>
+{% endfor %}
 {% endfor %}
 </div>
-<button class="btn btn-main mt-3" onclick="speechSynthesis.speak(new SpeechSynthesisUtterance('{{ text|escapejs }}'))"><i class="fa-solid fa-volume-high me-2"></i>Speak Message</button>
+<button class="btn btn-main mt-4" onclick="speechSynthesis.speak(new SpeechSynthesisUtterance('{{ text|escapejs }}'))"><i class="fa-solid fa-volume-high me-2"></i>Speak Message</button>
 </div>
 <a class="btn btn-outline-light mt-4" href="{% url 'samvaad:provider' %}">Back to Provider Mode</a>
 </div>

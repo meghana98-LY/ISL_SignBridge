@@ -37,6 +37,54 @@ SIGN_MAP = {
     "where is the doctor": ["WHERE", "DOCTOR"],
 }
 
+# Retained emoji fallback dictionary
+EMOJI_MAP = {
+    "HELLO": "👋",
+    "YES": "👍",
+    "NO": "👎",
+    "THANK_YOU": "🙏",
+    "HELP": "🆘",
+    "WATER": "💧",
+    "DOCTOR": "🩺",
+    "WAIT": "✋",
+    "PLEASE": "🤲",
+    "I": "🧑",
+    "NEED": "☝️",
+    "WHERE": "📍",
+}
+
+MAP_FILE = os.path.join(settings.BASE_DIR, "samvaad", "data", "sign_video_map.json")
+
+def _load_sign_video_map():
+    if os.path.exists(MAP_FILE):
+        try:
+            with open(MAP_FILE, "r", encoding="utf-8") as f:
+                return json.load(f)
+        except Exception:
+            pass
+    return {}
+
+def _build_sign_objects(signs):
+    video_map = _load_sign_video_map()
+    signs_dir = os.path.join(settings.BASE_DIR, "signs")
+    
+    sign_objects = []
+    for sign in signs:
+        video_filename = video_map.get(sign, f"{sign}.mp4")
+        video_filepath = os.path.join(signs_dir, video_filename)
+        has_video = os.path.exists(video_filepath)
+        video_url = f"{settings.STATIC_URL}signs/{video_filename}" if has_video else None
+        emoji = EMOJI_MAP.get(sign, "🤟")
+        
+        sign_objects.append({
+            "token": sign,
+            "label": sign.replace("_", " "),
+            "video_filename": video_filename,
+            "video_url": video_url,
+            "has_video": has_video,
+            "emoji": emoji,  # Retained emoji fallback
+        })
+    return sign_objects
 
 def _text_to_signs(text):
     words = text.lower().replace("?", "").replace(".", "").replace(",", "").strip()
@@ -65,11 +113,13 @@ def text_to_isl(request):
     text = form.cleaned_data["text"].strip()
     signs = _text_to_signs(text)
     gloss = " → ".join(signs)
+    sign_objects = _build_sign_objects(signs)
     Conversion.objects.create(mode="provider", input_text=text, output_text=gloss)
     return render(request, "provider_result.html", {
         "text": text,
         "gloss": gloss,
         "signs": signs,
+        "sign_objects": sign_objects,
     })
 
 def text_to_isl_api(request):
@@ -84,8 +134,15 @@ def text_to_isl_api(request):
         return JsonResponse({"ok": False, "error": "Text is required."}, status=400)
     signs = _text_to_signs(text)
     gloss = " → ".join(signs)
+    sign_objects = _build_sign_objects(signs)
     Conversion.objects.create(mode="provider", input_text=text, output_text=gloss)
-    return JsonResponse({"ok": True, "text": text, "gloss": gloss, "signs": signs})
+    return JsonResponse({
+        "ok": True,
+        "text": text,
+        "gloss": gloss,
+        "signs": signs,
+        "sign_objects": sign_objects,
+    })
 
 def provider_speak(request):
     """
