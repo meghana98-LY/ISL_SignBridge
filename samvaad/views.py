@@ -87,15 +87,21 @@ def _build_sign_objects(signs):
     return sign_objects
 
 def _text_to_signs(text):
-    words = text.lower().replace("?", "").replace(".", "").replace(",", "").strip()
-    signs = SIGN_MAP.get(words)
-    if signs is None:
-        signs = []
-        for token in words.split():
-            if token in SIGN_MAP and len(SIGN_MAP[token]) == 1:
-                signs.extend(SIGN_MAP[token])
-            else:
-                signs.append(token.upper())
+    words = [word.strip("?!.,;:") for word in text.lower().split()]
+    words = [word for word in words if word]
+    signs = []
+    longest = max(len(key.split()) for key in SIGN_MAP)
+    i = 0
+    while i < len(words):
+        for end in range(min(i + longest, len(words)), i, -1):
+            match = SIGN_MAP.get(" ".join(words[i:end]))
+            if match:
+                signs.extend(match)
+                i = end
+                break
+        else:
+            signs.append(words[i].upper())
+            i += 1
     return signs
 
 def home(request):

@@ -1,120 +1,314 @@
 {% extends "base.html" %}
-{% block title %}SAMVAAD · Provider Mode{% endblock %}
+{% load static %}
+{% block title %}SAMVAAD · Provider Mode (3D Avatar){% endblock %}
+
+{% block extra_css %}
+<style>
+.avatar-stage {
+  position: relative;
+  width: 100%;
+  height: 380px;
+  background: radial-gradient(circle at center, #102542 0%, #07111e 75%);
+  border-radius: 18px;
+  overflow: hidden;
+  border: 1px solid var(--line);
+  box-shadow: inset 0 0 35px rgba(0, 0, 0, 0.5);
+}
+.avatar-canvas {
+  width: 100%;
+  height: 100%;
+  display: block;
+}
+.avatar-badge {
+  position: absolute;
+  top: 14px;
+  left: 14px;
+  z-index: 10;
+  background: rgba(14, 27, 46, 0.85);
+  backdrop-filter: blur(8px);
+  border: 1px solid #2a4568;
+  padding: 6px 14px;
+  border-radius: 20px;
+  font-size: 0.85rem;
+  font-weight: 700;
+  color: #76a7ff;
+}
+.avatar-subtitles {
+  position: absolute;
+  bottom: 14px;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 10;
+  background: rgba(7, 17, 31, 0.9);
+  backdrop-filter: blur(10px);
+  border: 1px solid #31537e;
+  padding: 8px 24px;
+  border-radius: 30px;
+  font-size: 1rem;
+  font-weight: 800;
+  color: #00e5ff;
+  letter-spacing: 0.5px;
+  box-shadow: 0 8px 25px rgba(0,0,0,0.4);
+  white-space: nowrap;
+}
+.avatar-controls {
+  position: absolute;
+  top: 14px;
+  right: 14px;
+  z-index: 10;
+  display: flex;
+  gap: 6px;
+}
+.avatar-btn {
+  background: rgba(14, 27, 46, 0.85);
+  border: 1px solid #2a4568;
+  color: #cbdbee;
+  border-radius: 8px;
+  padding: 5px 10px;
+  font-size: 0.8rem;
+  font-weight: 600;
+  transition: 0.2s;
+}
+.avatar-btn:hover {
+  background: #1e3a63;
+  color: #fff;
+}
+.avatar-btn.active {
+  background: var(--primary);
+  color: #fff;
+  border-color: #76a7ff;
+}
+.mini-avatar-box {
+  width: 100%;
+  height: 150px;
+  border-radius: 12px;
+  background: radial-gradient(circle at center, #0e1d33 0%, #060e18 100%);
+  border: 1px solid #203654;
+  overflow: hidden;
+}
+.mini-avatar-box {display:block;object-fit:contain;height:160px}
+.avatar-subtitles {bottom:5px;font-size:.86rem;padding:5px 12px}
+.avatar-controls {position:static;flex-wrap:wrap;margin-bottom:10px}
+.avatar-stage {height:clamp(340px,48vw,510px)}
+.sign-card {background:#101f35;border:1px solid #345071;border-radius:12px}
+.sign-card:hover {border-color:#76a7ff}
+.sign-card video, video {transform:none}
+.avatar-canvas {scroll-margin-top:75px}
+</style>
+{% endblock %}
+
 {% block content %}
 <div class="py-5">
-<div class="mb-4"><span class="badge badge-soft rounded-pill">PROVIDER MODE</span>
-<h1 class="mt-3">Speech / Text → ISL</h1>
-<p class="muted">Speak or type a provider message. SAMVAAD converts it into an ISL gloss sequence and displays a sign representation for each token.</p></div>
+  <div class="mb-4">
+    <span class="badge badge-soft rounded-pill"><i class="fa-solid fa-cube me-1"></i> PROVIDER MODE · 3D AVATAR</span>
+    <h1 class="mt-3">Speech / Text → 3D ISL Signer</h1>
+    <p class="muted">Play individual ISL signs from recorded motion. This demo uses a limited vocabulary and does not translate full sentences.</p>
+  </div>
 
-<div class="row g-4">
-<div class="col-lg-7">
-<div class="cardx p-4">
-<h4>Type a message</h4>
-<textarea id="providerText" class="form-control" rows="5" placeholder="Example: Please wait for the doctor">hello</textarea>
-<div class="d-flex flex-wrap gap-2 mt-3">
-<button id="convertBtn" class="btn btn-main"><i class="fa-solid fa-hands me-2"></i>Convert to ISL</button>
-<button id="clearBtn" class="btn btn-outline-light">Clear</button>
-</div>
-</div>
-</div>
+  <div class="row g-4">
+    <div class="col-lg-7">
+      <div class="cardx p-4">
+        <h4 class="mb-3"><i class="fa-solid fa-keyboard me-2 text-primary"></i>Type a message</h4>
+        <textarea id="providerText" class="form-control" rows="5" placeholder="Example: Please wait">hello</textarea>
+        <div class="d-flex flex-wrap gap-2 mt-3">
+          <button id="convertBtn" class="btn btn-main"><i class="fa-solid fa-hands-asl-interpreting me-2"></i>Generate 3D Sign</button>
+          <button id="clearBtn" class="btn btn-outline-light">Clear</button>
+        </div>
+      </div>
+    </div>
 
-<div class="col-lg-5">
-<div class="cardx p-4">
-<h4>Speak to SAMVAAD</h4>
-<p class="muted">Uses the browser's speech recognition in Edge/Chrome, then sends the recognized text to the SAMVAAD backend.</p>
-<button id="recordBtn" class="btn btn-main w-100"><i class="fa-solid fa-microphone me-2"></i>Start Speaking</button>
-<div id="recordStatus" class="status mt-3 muted">Ready</div>
-</div>
-</div>
-</div>
+    <div class="col-lg-5">
+      <div class="cardx p-4">
+        <h4 class="mb-3"><i class="fa-solid fa-microphone me-2 text-primary"></i>Speak to SAMVAAD</h4>
+        <p class="muted">Uses browser voice recognition. Speak your message and watch the 3D Sign Language Avatar perform it instantly.</p>
+        <button id="recordBtn" class="btn btn-main w-100"><i class="fa-solid fa-microphone me-2"></i>Start Speaking</button>
+        <div id="recordStatus" class="status mt-3 muted">Ready</div>
+      </div>
+    </div>
+  </div>
 
-<div id="resultPanel" class="cardx p-4 mt-4 d-none">
-<div class="row">
-<div class="col-md-5">
-<div class="muted">Recognized / typed text</div>
-<h3 id="recognizedText" class="mt-2"></h3>
-<div class="muted mt-4">ISL Gloss</div>
-<h4 id="gloss" class="mt-2"></h4>
-<button id="speakText" class="btn btn-outline-light mt-3"><i class="fa-solid fa-volume-high me-2"></i>Speak Text</button>
-</div>
-<div class="col-md-7">
-<div class="muted mb-2">Sign representation</div>
-<div id="signCards" class="row g-2"></div>
-</div>
-</div>
-</div>
+  <!-- 3D AVATAR STAGE AND RESULT PANEL -->
+  <div id="resultPanel" class="cardx p-4 mt-4 d-none">
+    <div class="row g-4">
+      <!-- Left Column: 3D Avatar Viewport -->
+      <div class="col-lg-6">
+          <div class="avatar-controls">
+            <button class="avatar-btn active" id="btnThemeMale" title="Human Male Interpreter"><i class="fa-solid fa-user-tie me-1"></i> Alex (Male)</button>
+            <button class="avatar-btn" id="btnThemeFemale" title="Human Female Interpreter"><i class="fa-solid fa-user me-1"></i> Maya (Female)</button>
+            <button class="avatar-btn" id="btnThemeStudio" title="Studio Lighting">Studio</button>
+            <button class="avatar-btn" id="btnThemeHolo" title="Hologram Mode">Holo</button>
+            <button class="avatar-btn" id="btnResetCam" title="Reset View"><i class="fa-solid fa-arrows-to-eye"></i></button>
+          </div>
 
-<div class="cardx p-4 mt-4">
-<h5>Demo vocabulary</h5>
-<p class="muted mb-0">hello · yes · no · thank you · help · water · doctor · wait · please wait · I need help · where is the doctor</p>
-</div>
+        <div class="avatar-stage">
+          <div id="mainAvatarContainer" class="avatar-canvas"></div>
+
+          <div id="avatarSubtitles" class="avatar-subtitles">
+            <i class="fa-solid fa-hand me-2 text-info"></i><span id="subtitleText">Ready to sign</span>
+          </div>
+        </div>
+
+        <div class="d-flex flex-wrap gap-2 mt-3 align-items-center justify-content-between">
+          <div class="d-flex gap-2">
+            <button id="playSequenceBtn" class="btn btn-main btn-sm"><i class="fa-solid fa-play me-1"></i> Play 3D Sequence</button>
+            <button id="replayBtn" class="btn btn-outline-light btn-sm"><i class="fa-solid fa-rotate-left me-1"></i> Replay</button>
+          </div>
+          <div class="d-flex align-items-center gap-2 fs-7 muted">
+            <button class="btn btn-sm btn-outline-secondary py-0 px-2 speed-btn" data-speed="4400">0.5x</button>
+            <button class="btn btn-sm btn-outline-secondary py-0 px-2 speed-btn active" data-speed="2200">1x</button>
+            <button class="btn btn-sm btn-outline-secondary py-0 px-2 speed-btn" data-speed="1467">1.5x</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Right Column: Text & Sign Cards -->
+      <div class="col-lg-6">
+        <div class="mb-3">
+          <div class="muted">Recognized Text</div>
+          <h3 id="recognizedText" class="mt-1 text-white"></h3>
+        </div>
+        <div class="mb-3">
+          <div class="muted">Word sequence</div>
+          <h4 id="gloss" class="mt-1 text-primary"></h4>
+        </div>
+        <button id="speakText" class="btn btn-outline-light btn-sm mb-4"><i class="fa-solid fa-volume-high me-2"></i>Speak Audio</button>
+
+        <div class="muted mb-2"><i class="fa-solid fa-cubes me-1"></i> Individual signs · Select a card to replay</div>
+        <div id="signCards" class="row g-2" style="max-height: 280px; overflow-y: auto;"></div>
+      </div>
+    </div>
+  </div>
+
+  <div class="cardx p-4 mt-4">
+    <h5 class="mb-2"><i class="fa-solid fa-lightbulb me-2 text-warning"></i>ISL motion library</h5>
+    <p class="muted mb-0">hello · yes · no · thank you · help · water · doctor · wait · please wait · I need help · where is the doctor</p>
+    <small class="muted">Experimental playback for review. <a href="{% static 'js/MOTION_SOURCES.md' %}">Motion sources</a></small>
+  </div>
 </div>
 {% endblock %}
+
 {% block extra_js %}
+<!-- Three.js Libraries for 3D Rendering -->
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
+<script src="{% static 'js/sign-motion.js' %}?v=2"></script>
+<script src="{% static 'js/avatar3d.js' %}?v=3"></script>
+<script src="{% static 'js/sign-player.js' %}?v=3"></script>
+
 <script>
-const csrftoken="{{ csrf_token }}";
-const textBox=document.getElementById("providerText");
-const resultPanel=document.getElementById("resultPanel");
-const recognized=document.getElementById("recognizedText");
-const gloss=document.getElementById("gloss");
-const cards=document.getElementById("signCards");
-const status=document.getElementById("recordStatus");
+const csrftoken = "{{ csrf_token }}";
+const textBox = document.getElementById("providerText");
+const resultPanel = document.getElementById("resultPanel");
+const recognized = document.getElementById("recognizedText");
+const gloss = document.getElementById("gloss");
+const cards = document.getElementById("signCards");
+const status = document.getElementById("recordStatus");
+const subtitleText = document.getElementById("subtitleText");
 
-const signIcons={"HELLO":"👋","YES":"👍","NO":"👎","THANK_YOU":"🙏","HELP":"🆘","WATER":"💧","DOCTOR":"🩺","WAIT":"✋","PLEASE":"🤲","I":"🧑","NEED":"☝️","WHERE":"📍"};
-
-function renderResult(data){
- recognized.textContent=data.text;
- gloss.textContent=data.gloss || "—";
- cards.innerHTML="";
- const items = data.sign_objects || (data.signs||[]).map(s => ({token: s, label: s.replaceAll("_"," "), emoji: signIcons[s]||"🤟"}));
- items.forEach((item,i)=>{
-   const col=document.createElement("div"); col.className="col-sm-6";
-   let mediaHtml = `<div class="sign-icon">${item.emoji || signIcons[item.token] || "🤟"}</div>`;
-   if (item.has_video && item.video_url) {
-     mediaHtml = `<video src="${item.video_url}" autoplay muted loop playsinline class="w-100 rounded mb-2" style="max-height: 160px; object-fit: cover;"></video>`;
-   }
-   col.innerHTML=`<div class="sign-card text-center p-3">${mediaHtml}<div class="sign-label font-weight-bold">${item.label || item.token}</div><div class="small muted">ISL sign ${i+1}</div></div>`;
-   cards.appendChild(col);
- });
- resultPanel.classList.remove("d-none");
+let player;
+let requestNumber = 0;
+function renderResult(data) {
+  recognized.textContent = data.text;
+  gloss.textContent = data.gloss || "—";
+  resultPanel.classList.remove("d-none");
+  if (!player) {
+    player = new SignPlayer("mainAvatarContainer","signCards","subtitleText");
+    const themes = {Male:"human_male", Female:"human_female", Studio:"studio", Holo:"hologram"};
+    for (const [id,theme] of Object.entries(themes)) {
+      document.getElementById("btnTheme"+id).onclick = event => {
+        player.avatar.setTheme(theme);
+        document.querySelectorAll(".avatar-btn").forEach(b => b.classList.toggle("active",b === event.currentTarget));
+      };
+    }
+    document.getElementById("btnResetCam").onclick = () => player.avatar.resetCamera();
+    document.querySelectorAll(".speed-btn").forEach(btn => btn.onclick = () => {
+      document.querySelectorAll(".speed-btn").forEach(b => b.classList.toggle("active",b === btn));
+      player.duration = Number(btn.dataset.speed);
+      player.play();
+    });
+    document.getElementById("playSequenceBtn").onclick = () => player.play();
+    document.getElementById("replayBtn").onclick = () => player.play();
+  }
+  player.load(data.sign_objects);
+  const missing = data.signs.filter(t => !Avatar3D.has(t));
+  status.textContent = missing.length ? "No motion for " + missing.join(", ") + ". Select an available sign below." : "Ready for playback";
 }
 
-async function convertText(){
- const text=textBox.value.trim();
- if(!text){status.textContent="Enter or speak a message first.";return}
- status.textContent="Converting...";
- const r=await fetch("{% url 'samvaad:text_to_isl_api' %}",{
-   method:"POST",headers:{"Content-Type":"application/json","X-CSRFToken":csrftoken},
-   body:JSON.stringify({text})
- });
- const d=await r.json();
- if(d.ok){renderResult(d);status.textContent="Conversion complete."}
- else status.textContent=d.error||"Conversion failed.";
-}
-document.getElementById("convertBtn").onclick=convertText;
-document.getElementById("clearBtn").onclick=()=>{textBox.value="";resultPanel.classList.add("d-none");status.textContent="Ready"};
+async function convertText() {
+  const text = textBox.value.trim();
+  if (!text) { status.textContent = "Enter or speak a message first."; return; }
+  const id = ++requestNumber;
+  status.textContent = "Loading signs…";
 
-document.getElementById("speakText").onclick=()=>{
- const u=new SpeechSynthesisUtterance(recognized.textContent);
- u.lang="en-IN"; speechSynthesis.cancel(); speechSynthesis.speak(u);
+  try {
+    const r = await fetch("{% url 'samvaad:text_to_isl_api' %}", {
+      method: "POST",
+      headers: { "Content-Type": "application/json", "X-CSRFToken": csrftoken },
+      body: JSON.stringify({ text })
+    });
+    const d = await r.json();
+    if (id !== requestNumber) return;
+    if (d.ok) {
+      renderResult(d);
+
+    } else {
+      status.textContent = d.error || "Conversion failed.";
+    }
+  } catch (err) {
+    if (id !== requestNumber) return;
+    console.error(err);
+    status.textContent = "Playback unavailable. Check the connection and WebGL.";
+    subtitleText.textContent = "Playback unavailable";
+  }
+}
+
+document.getElementById("convertBtn").onclick = convertText;
+document.getElementById("clearBtn").onclick = () => {
+  textBox.value = "";
+  resultPanel.classList.add("d-none");
+  status.textContent = "Ready";
+  ++requestNumber;
+  player?.avatar.stop();
 };
 
-let recognition=null, listening=false;
-const SpeechRecognition=window.SpeechRecognition||window.webkitSpeechRecognition;
-if(SpeechRecognition){
- recognition=new SpeechRecognition();
- recognition.lang="en-IN"; recognition.interimResults=true; recognition.continuous=false;
- recognition.onstart=()=>{listening=true;document.getElementById("recordBtn").innerHTML='<i class="fa-solid fa-stop me-2"></i>Stop Speaking';status.textContent="Listening..."};
- recognition.onresult=e=>{
-   let finalText="";
-   for(let i=e.resultIndex;i<e.results.length;i++) finalText+=e.results[i][0].transcript;
-   textBox.value=finalText;
- };
- recognition.onerror=e=>{status.textContent="Speech recognition: "+e.error; listening=false; document.getElementById("recordBtn").innerHTML='<i class="fa-solid fa-microphone me-2"></i>Start Speaking'};
- recognition.onend=()=>{listening=false;document.getElementById("recordBtn").innerHTML='<i class="fa-solid fa-microphone me-2"></i>Start Speaking'; if(textBox.value.trim()) convertText()};
- document.getElementById("recordBtn").onclick=()=>listening?recognition.stop():recognition.start();
-}else{
- document.getElementById("recordBtn").onclick=()=>status.textContent="Speech recognition is unavailable in this browser. Please use Microsoft Edge or Google Chrome.";
+document.getElementById("speakText").onclick = () => {
+  const u = new SpeechSynthesisUtterance(recognized.textContent);
+  u.lang = "en-IN";
+  speechSynthesis.cancel();
+  speechSynthesis.speak(u);
+};
+
+let recognition = null, listening = false;
+const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+if (SpeechRecognition) {
+  recognition = new SpeechRecognition();
+  recognition.lang = "en-IN";
+  recognition.interimResults = true;
+  recognition.continuous = false;
+
+  recognition.onstart = () => {
+    listening = true;
+    document.getElementById("recordBtn").innerHTML = '<i class="fa-solid fa-stop me-2"></i>Stop Speaking';
+    status.textContent = "Listening...";
+  };
+  recognition.onresult = e => {
+    let finalText = "";
+    for (let i = e.resultIndex; i < e.results.length; i++) finalText += e.results[i][0].transcript;
+    textBox.value = finalText;
+  };
+  recognition.onerror = e => {
+    status.textContent = "Speech recognition: " + e.error;
+    listening = false;
+    document.getElementById("recordBtn").innerHTML = '<i class="fa-solid fa-microphone me-2"></i>Start Speaking';
+  };
+  recognition.onend = () => {
+    listening = false;
+    document.getElementById("recordBtn").innerHTML = '<i class="fa-solid fa-microphone me-2"></i>Start Speaking';
+    if (textBox.value.trim()) convertText();
+  };
+  document.getElementById("recordBtn").onclick = () => listening ? recognition.stop() : recognition.start();
+} else {
+  document.getElementById("recordBtn").onclick = () => status.textContent = "Speech recognition unavailable. Please use Microsoft Edge or Chrome.";
 }
 </script>
 {% endblock %}
